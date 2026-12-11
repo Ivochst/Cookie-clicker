@@ -11,22 +11,41 @@ os.makedirs(profile_path, exist_ok=True)
 
 options = uc.ChromeOptions()
 options.binary_location = brave_path
+options.add_argument("--start-fullscreen")
 
 driver = uc.Chrome(
     options=options,
     user_data_dir=profile_path,
     use_subprocess=True
 )
+
+def close_notifications():
+    close_buttons = driver.find_elements(By.CLASS_NAME, "close")
+    for btn in close_buttons:
+        try:
+            if btn.is_displayed():
+                btn.click()
+        except Exception:
+                pass
+
+
 def product_clicker(product_class):
-    if product_class == "product unlocked disabled":
+    if "enabled" not in product_class:
         return False
     else:
         return True
 
 
+def product_manager(products):
+    for product in reversed(products):
+        current_class = product.get_attribute("class")
+        if product_clicker(current_class) == True:
+            product.click()
+        
+
 try:
     driver.get("https://orteil.dashnet.org/cookieclicker/")
-    wait = WebDriverWait(driver, 15)
+    wait = WebDriverWait(driver, 10)
 
     try:
         consent_btn = wait.until(EC.element_to_be_clickable((By.CLASS_NAME, "fc-cta-consent")))
@@ -41,20 +60,14 @@ try:
         time.sleep(2)
     except:
         pass
-
-   
-    try:
-        cookie_banner = driver.find_element(By.CLASS_NAME, "cc_btn_accept_all")
-        cookie_banner.click()
-    except:
-        pass
-
-    
+    close_button = driver.find_elements(By.CLASS_NAME, "close")
     big_cookie = wait.until(EC.element_to_be_clickable((By.ID, "bigCookie")))
-    for _ in range(50):
-        big_cookie.click()
-        time.sleep(0.05)
+    while True:
+        for _ in range(50):
+            big_cookie.click()
+        products = driver.find_elements(By.CLASS_NAME, "product")
+        product_manager(products)
+        close_notifications()
 
-    time.sleep(5)
 finally:
     driver.quit()
